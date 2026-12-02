@@ -3,14 +3,10 @@ package sx2kotlin.parsers
 import sx2kotlin.*
 import sx2kotlin.words.*
 
-class IntegerParser : SxParser<Integer> {
-    companion object {
-        private val _instance = IntegerParser()
-        fun i(): IntegerParser = _instance
-    }
+object IntegerParser : SxParser<Integer> {
 
     override fun read(text: Text): Integer {
-        val intWord = WordExpressionParser.i().read(text)
+        val intWord = WordParser.read(text)
         val aInt = intWord.content
         if (!aInt.all { it.isDigit() }) {
             throw SxError.create(SxErrorType.EXPECTED_INT, text.position, text.line)
@@ -19,46 +15,34 @@ class IntegerParser : SxParser<Integer> {
     }
 }
 
-class VariableParser : SxParser<Variable> {
-    companion object {
-        private val _instance = VariableParser()
-        fun i(): VariableParser = _instance
-    }
+object VariableParser : SxParser<Variable> {
 
     override fun read(text: Text): Variable {
-        val name = WordExpressionParser.i().read(text)
+        val name = WordParser.read(text)
         return Variable(name)
     }
 }
 
-class SimpleExpressionParser : SxParser<AbstractExpression> {
-    companion object {
-        private val _instance = SimpleExpressionParser()
-        fun i(): SimpleExpressionParser = _instance
-    }
+object SimpleExpressionParser : SxParser<AbstractExpression> {
 
     override fun read(text: Text): AbstractExpression {
         return when {
-            text.startsWithInt() -> IntegerParser.i().read(text)
-            text.startsWithVariable() -> VariableParser.i().read(text)
+            text.startsWithInt() -> IntegerParser.read(text)
+            text.startsWithVariable() -> VariableParser.read(text)
             else -> throw SxError.create(SxErrorType.UNEXPECTED_PREFIX, text.position, text.line)
         }
     }
 }
 
-class ExpressionParser : SxParser<AbstractExpression> {
-    companion object {
-        private val _instance = ExpressionParser()
-        fun i(): ExpressionParser = _instance
-    }
+object ExpressionParser : SxParser<AbstractExpression> {
 
     override fun read(text: Text): AbstractExpression {
         var expr = if (text.startsWithBracketOpen()) {
-            BracketExpressionParser.i().read(text)
+            BracketExpressionParser.read(text)
         } else if (text.startsWithSquareBracketOpen()) {
-            ArrayPostfixParser.i().read(text)
+            ArrayPostfixParser.read(text)
         } else {
-            SimpleExpressionParser.i().read(text)
+            SimpleExpressionParser.read(text)
         }
 
         expr = readPostfixes(text, expr)
@@ -69,7 +53,7 @@ class ExpressionParser : SxParser<AbstractExpression> {
 
         if (text.startsWithOperator()) {
             val op = OperatorExpressionParser.read(text)
-            return Expression(expr, op, i().read(text))
+            return Expression(expr, op, read(text))
         }
 
         if (!text.isEndOfFile() &&
@@ -85,21 +69,17 @@ class ExpressionParser : SxParser<AbstractExpression> {
         return expr
     }
 
-    private fun readPostfixes(text: Text, baseExpression: AbstractExpression): AbstractExpression {
-        var expr = baseExpression
+    private fun readPostfixes(text: Text, expr: AbstractExpression): AbstractExpression {
+        if (text.isEndOfFile() || !text.startsWithPostfix()) return expr
 
-        while (!text.isEndOfFile() && text.startsWithPostfix()) {
-            expr = when {
-                text.startsWithCommandPostfix() ->
-                    Command(expr, CommandPostfixParser.i().read(text))
-                text.startsWithMemberAccessPostfix() ->
-                    MemberAccess(expr, MemberAccessPostfixParser.i().read(text))
-                else ->
-                    Array(expr, ArrayPostfixParser.i().read(text))
-            }
+        val newExpr = when {
+            text.startsWithCommandPostfix() ->  Command(expr, CommandPostfixParser.read(text))
+            text.startsWithMemberAccessPostfix() -> MemberAccess(expr, MemberAccessPostfixParser.read(text))
+            text.startsWithArrayPostfix() -> Array(expr, ArrayPostfixParser.read(text))
+            else -> return expr
         }
 
-        return expr
+        return readPostfixes(text, newExpr)
     }
 
     private fun Text.startsWithPostfix(): Boolean {
@@ -109,35 +89,27 @@ class ExpressionParser : SxParser<AbstractExpression> {
     }
 }
 
-class BracketExpressionParser : SxParser<AbstractExpression> {
-    companion object {
-        private val _instance = BracketExpressionParser()
-        fun i(): BracketExpressionParser = _instance
-    }
+object BracketExpressionParser : SxParser<AbstractExpression> {
 
     override fun read(text: Text): AbstractExpression {
         val z1 = BracketParser.read(text)
-        val ex = ExpressionParser.i().read(text)
+        val ex = ExpressionParser.read(text)
         val z2 = BracketParser.read(text)
 
         return BracketExpression(z1, ex, z2)
     }
 }
 
-class ParametersParser : SxParser<Parameters> {
-    companion object {
-        private val _instance = ParametersParser()
-        fun i(): ParametersParser = _instance
-    }
+object ParametersParser : SxParser<Parameters> {
 
     override fun read(text: Text): Parameters {
         val parameters = mutableListOf<AbstractExpression>()
         val pos = text.position
 
         while (true) {
-            parameters.add(ExpressionParser.i().read(text))
+            parameters.add(ExpressionParser.read(text))
             if (text.startsWithBracketClosed())
-                return Parameters(pos, parameters)
+                return Parameters(parameters)
             if (!text.startsWithComma())
                 throw SxError.createNoMsg(SxErrorType.EXPECTED_PARAMETER, text.position)
 
@@ -146,47 +118,35 @@ class ParametersParser : SxParser<Parameters> {
     }
 }
 
-class CommandPostfixParser : SxParser<CommandPostfix> {
-    companion object {
-        private val _instance = CommandPostfixParser()
-        fun i(): CommandPostfixParser = _instance
-    }
+object CommandPostfixParser : SxParser<CommandPostfix> {
 
     override fun read(text: Text): CommandPostfix {
         val bracketOpen = BracketParser.read(text)
-        val parameters = ParametersParser.i().read(text)
+        val parameters = ParametersParser.read(text)
         val bracketClose = BracketParser.read(text)
         return CommandPostfix(bracketOpen, parameters, bracketClose)
     }
 }
 
 
-class MemberAccessPostfixParser : SxParser<MemberAccessPostfix> {
-    companion object {
-        private val _instance = MemberAccessPostfixParser()
-        fun i(): MemberAccessPostfixParser = _instance
-    }
+object MemberAccessPostfixParser : SxParser<MemberAccessPostfix> {
 
     override fun read(text: Text): MemberAccessPostfix {
         val dot = DotParser.read(text)
-        val name = WordExpressionParser.i().read(text)
+        val name = WordParser.read(text)
         return MemberAccessPostfix(dot, name)
     }
 }
 
 
-class ArrayPostfixParser : SxParser<ArrayPostfix> {
-    companion object {
-        private val _instance = ArrayPostfixParser()
-        fun i(): ArrayPostfixParser = _instance
-    }
+object ArrayPostfixParser : SxParser<ArrayPostfix> {
 
     override fun read(text: Text): ArrayPostfix {
         val bracketOpen = BracketParser.read(text)
 
         val elements = mutableListOf<AbstractExpression>()
         while  (!text.startsWithSquareBracketClose()) {
-            elements.add(ExpressionParser.i().read(text))
+            elements.add(ExpressionParser.read(text))
             if (text.startsWithComma() )
                 CommaParser.read(text)
         }

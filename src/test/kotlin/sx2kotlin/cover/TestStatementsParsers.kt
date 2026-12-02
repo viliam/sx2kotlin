@@ -55,7 +55,7 @@ class TestStatementsParsers {
         for ((lines, expectedType) in cases) {
             val text = Text(lines)
             try {
-                val result = StatementParser.i().read(text)
+                val result = StatementParser.read(text)
                 Assertions.assertEquals(expectedType, result.expType, "Failed for lines: $lines")
             } catch (e: SxError) {
                 Assertions.fail("Unexpected exception: $e\nText: ${text.line}")
@@ -67,7 +67,7 @@ class TestStatementsParsers {
         for ((lines, expectedType) in cases) {
             val text = Text(lines)
             val exception = assertThrows<SxError>("Expected SxError for lines: $lines") {
-                ExpressionParser.i().read(text)
+                ExpressionParser.read(text)
             }
             Assertions.assertEquals(expectedType, exception.typ, "Wrong error type for lines: $lines")
         }

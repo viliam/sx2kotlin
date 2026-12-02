@@ -2,7 +2,7 @@ package sx2kotlin.words
 
 import sx2kotlin.Position
 
-abstract class AbstractWord(val position: Position) {
+sealed class AbstractWord(val position: Position) {
     abstract val content: String
 }
 

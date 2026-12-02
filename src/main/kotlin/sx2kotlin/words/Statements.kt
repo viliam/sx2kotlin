@@ -3,7 +3,7 @@ package sx2kotlin.words
 import sx2kotlin.ExpType
 import sx2kotlin.Position
 
-abstract class Statement(position: Position) : AbstractWord(position) {
+sealed class Statement(position: Position) : AbstractWord(position) {
     abstract val expType: ExpType
 }
 
@@ -20,7 +20,11 @@ class Assignment(
 
 
 class DekVariable(word: Word) {
-
+    // val/var
+    // nazov
+    // dvojbodka
+    // typ
+    // inic
 
 
 }

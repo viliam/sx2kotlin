@@ -11,45 +11,34 @@ import sx2kotlin.words.AbstractExpression
 import sx2kotlin.words.MemberAccess
 import sx2kotlin.words.Statement
 
-class StatementParser : SxParser<Statement> {
-    companion object {
-        private val _instance = StatementParser()
-        fun i(): StatementParser = _instance
-    }
+object StatementParser : SxParser<Statement> {
 
     override fun read(text: Text): Statement {
-        return AssignmentParser.i().read(text)
+        return AssignmentParser.read(text)
     }
 }
 
-class AssignmentParser : SxParser<Assignment> {
-    companion object {
-        private val _instance = AssignmentParser()
-        fun i(): AssignmentParser = _instance
-    }
+object AssignmentParser : SxParser<Assignment> {
 
     override fun read(text: Text): Assignment {
-        var lvalue : AbstractExpression = VariableParser.i().read(text)
+        var lvalue : AbstractExpression = VariableParser.read(text)
         lvalue = readPostfixes(text, lvalue)
 
         val assignSymbol = AssigmentSymbolParser.read(text)
-        val expression = ExpressionParser.i().read(text)
+        val expression = ExpressionParser.read(text)
         return Assignment(lvalue, assignSymbol, expression)
     }
 
-    private fun readPostfixes(text: Text, baseExpression: AbstractExpression): AbstractExpression {
-        var expr = baseExpression
+    private tailrec fun readPostfixes(text: Text, expr: AbstractExpression): AbstractExpression {
+        if  (text.isEndOfFile() || !text.startsWithPostfix()) return expr
 
-        while (!text.isEndOfFile() && text.startsWithPostfix()) {
-            expr = when {
-                text.startsWithMemberAccessPostfix() ->
-                    MemberAccess(expr, MemberAccessPostfixParser.i().read(text))
-                else ->
-                    Array(expr, ArrayPostfixParser.i().read(text))
-            }
+        val newExpr = when {
+            text.startsWithMemberAccessPostfix() -> MemberAccess(expr, MemberAccessPostfixParser.read(text))
+            text.startsWithArrayPostfix() -> Array(expr, ArrayPostfixParser.read(text))
+            else -> return expr
         }
 
-        return expr
+        return readPostfixes(text, newExpr)
     }
 
     private fun Text.startsWithPostfix(): Boolean {

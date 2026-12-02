@@ -33,7 +33,7 @@ class TestWordParser {
             lines = listOf("Hello"),
             expectedPosition = Position(5, 0),
             expectedWordContent = "Hello",
-            parserProvider = { WordParser.i() }
+            parserProvider = { WordParser }
         ).doTheTest()
     }
 
@@ -43,7 +43,7 @@ class TestWordParser {
             lines = listOf("Hello World"),
             expectedPosition = Position(5, 0),
             expectedWordContent = "Hello",
-            parserProvider = { WordParser.i() }
+            parserProvider = { WordParser }
         ).doTheTest()
     }
 
@@ -55,7 +55,7 @@ class TestWordParser {
             expectedPosition = Position(11, 0),
             expectedWordPosition = Position(6, 0),
             expectedWordContent = "World",
-            parserProvider = { WordParser.i() }
+            parserProvider = { WordParser }
         ).doTheTest()
     }
 
@@ -66,7 +66,7 @@ class TestWordParser {
             expectedPosition = Position(8, 0),
             expectedWordPosition = Position(3, 0),
             expectedWordContent = "Hello",
-            parserProvider = { WordParser.i() }
+            parserProvider = { WordParser }
         ).doTheTest()
     }
 
@@ -74,7 +74,7 @@ class TestWordParser {
     fun testReadEmptyText() {
         val text = Text(listOf(""))
         val exception = assertThrows<SxError> {
-            WordParser.i().read(text)
+            WordParser.read(text)
         }
         assertEquals(SxErrorType.EXPECTED_TOKEN, exception.typ)
     }
